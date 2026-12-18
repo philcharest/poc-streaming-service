@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0c1421; color: #e8eef7; font: 16px system-ui, sans-serif; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }

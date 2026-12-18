@@ -1,0 +1,42 @@
+<main>
+  <header>
+    <p class="eyebrow">STREAMING SANDBOX</p>
+    <h1>Playback & infrastructure</h1>
+    <p>Explore adaptive streaming, caching, and eventual consistency.</p>
+  </header>
+  <div class="layout">
+    <section>
+      <div class="controls">
+        <label>User
+          <select [(ngModel)]="userId" (ngModelChange)="changeUser()">
+            <option value="user-1">user-1</option>
+            <option value="user-2">user-2</option>
+          </select>
+        </label>
+        <div class="presets">
+          <button (click)="play('bunny')">Big Buck Bunny</button>
+          <button (click)="play('bipbop')">BipBop</button>
+          <button (click)="play('tears')">Tears of Steel</button>
+        </div>
+      </div>
+      <h2>{{ title }}</h2>
+      <video #player controls playsinline></video>
+      <label class="manual">Custom HLS manifest URL
+        <span><input [(ngModel)]="manualUrl" type="url"><button (click)="play('bunny', true)">Play URL</button></span>
+      </label>
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
+    </section>
+    <aside>
+      <h2>Infrastructure telemetry</h2>
+      <dl>
+        <div><dt>HLS quality</dt><dd>{{ quality }}</dd></div>
+        <div><dt>Buffer length</dt><dd>{{ buffer.toFixed(1) }} s</dd></div>
+        <div><dt>Playback cache</dt><dd>{{ cache }}</dd></div>
+        <div><dt>API latency</dt><dd>{{ latency }} ms</dd></div>
+        <div><dt>Heartbeat queue</dt><dd>{{ queue }}</dd></div>
+        <div><dt>Last DB flush</dt><dd>{{ lastFlush }}</dd></div>
+      </dl>
+      <p class="hint">Heartbeats are sent every 10 seconds while playing. Database writes are batched.</p>
+    </aside>
+  </div>
+</main>
