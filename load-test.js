@@ -1,10 +1,11 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate } from 'k6/metrics';
+import { randomBytes } from 'k6/crypto';
 
 const cacheHits = new Rate('cache_hits');
 const baseUrl = __ENV.BASE_URL || 'http://host.docker.internal:8080';
-const runId = `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+const runId = Array.from(new Uint8Array(randomBytes(8)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 export const options = {
   stages: [

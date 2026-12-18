@@ -108,6 +108,14 @@ export class App implements OnDestroy {
   private attach(url: string): void {
     const video = this.player?.nativeElement;
     if (!video) return;
+    let manifest: URL;
+    try {
+      manifest = new URL(url);
+      if (manifest.protocol !== 'https:' && manifest.protocol !== 'http:') throw new Error();
+    } catch {
+      this.error = 'Enter a valid HTTP(S) manifest URL.';
+      return;
+    }
     this.hls?.destroy();
     this.quality = '—';
     if (Hls.isSupported()) {
@@ -120,10 +128,10 @@ export class App implements OnDestroy {
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (data.fatal) this.error = `HLS error: ${data.details}`;
       });
-      hls.loadSource(url);
+      hls.loadSource(manifest.href);
       hls.attachMedia(video);
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = url;
+      video.src = manifest.href;
       this.quality = 'Native HLS';
     } else {
       this.error = 'HLS is not supported by this browser.';
