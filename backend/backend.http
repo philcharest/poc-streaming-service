@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:8080
+@userId = user-1
+@streamId = manual-test-stream
+
+### Start playback
+GET {{baseUrl}}/api/playback/bunny
+X-User-Id: {{userId}}
+X-Stream-Id: {{streamId}}
+
+### Report playback progress
+POST {{baseUrl}}/api/telemetry/heartbeat
+Content-Type: application/json
+X-User-Id: {{userId}}
+X-Stream-Id: {{streamId}}
+
+{
+  "userId": "{{userId}}",
+  "videoId": "bunny",
+  "positionSeconds": 12.5
+}
+
+### Read Redis, SQLite, and queue progress
+GET {{baseUrl}}/api/telemetry/progress/{{userId}}
+
+### Release playback session
+DELETE {{baseUrl}}/api/playback/session
+X-User-Id: {{userId}}
+X-Stream-Id: {{streamId}}
+
+### Check dependencies
+GET {{baseUrl}}/health

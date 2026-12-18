@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streaming Sandbox Architecture</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #0c1421;
+      color: #e8eef7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: #152234;
+      border-bottom: 1px solid #293a50;
+    }
+    h1 { margin: 0 auto 0 0; font-size: 1rem; }
+    button, a {
+      border: 1px solid #415670;
+      border-radius: 6px;
+      background: #21334b;
+      color: #fff;
+      padding: 0.45rem 0.7rem;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, a:hover { background: #305274; }
+    #viewport {
+      overflow: auto;
+      padding: 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    #diagram {
+      width: 1800px;
+      height: auto;
+      flex: none;
+      transition: width 100ms ease-out;
+      border: 1px solid #293a50;
+      border-radius: 12px;
+      box-shadow: 0 16px 50px rgb(0 0 0 / 35%);
+    }
+    #zoom-label { min-width: 4rem; text-align: center; color: #bdcce0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Streaming Sandbox — Architecture &amp; Data Flow</h1>
+    <button id="fit" type="button">Fit</button>
+    <button id="out" type="button">−</button>
+    <span id="zoom-label">100%</span>
+    <button id="in" type="button">+</button>
+    <a href="architecture-data-flow.svg" target="_blank" rel="noreferrer">Open SVG</a>
+  </header>
+  <main id="viewport">
+    <img id="diagram" src="architecture-data-flow.svg" alt="Architecture and data flow for the streaming sandbox">
+  </main>
+  <script>
+    const viewport = document.querySelector('#viewport');
+    const diagram = document.querySelector('#diagram');
+    const label = document.querySelector('#zoom-label');
+    let zoom = 1;
+
+    function render() {
+      diagram.style.width = `${1800 * zoom}px`;
+      label.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function changeZoom(delta) {
+      zoom = Math.min(2.5, Math.max(0.35, zoom + delta));
+      render();
+    }
+
+    document.querySelector('#fit').addEventListener('click', () => {
+      zoom = Math.max(0.35, Math.min(1, (viewport.clientWidth - 40) / 1800));
+      render();
+    });
+    document.querySelector('#out').addEventListener('click', () => changeZoom(-0.15));
+    document.querySelector('#in').addEventListener('click', () => changeZoom(0.15));
+    window.addEventListener('load', () => document.querySelector('#fit').click());
+    window.addEventListener('resize', () => document.querySelector('#fit').click());
+  </script>
+</body>
+</html>

@@ -14,8 +14,13 @@ This repository is a local OTT streaming sandbox for exploring adaptive HLS play
   - `redisinsight`: RedisInsight on loopback host port 8001.
 - Persistent volumes: Redis data, SQLite data, and RedisInsight data.
 - Source layout:
-  - `backend/Program.cs`: dependency registration, Redis scripts, API endpoints, and application startup.
-  - `backend/ProgressWorker.cs`: hosted batch worker and EF/SQLite models/status.
+  - `backend/Program.cs`: dependency registration, middleware, controller mapping, and database startup.
+  - `backend/Controllers/`: playback, telemetry, and health HTTP endpoints.
+  - `backend/Services/`: playback, telemetry, and health orchestration behind service interfaces.
+  - `backend/Infrastructure/`: shared Redis keys and documented Lua scripts.
+  - `backend/Data/`: EF Core SQLite context and persistence entity.
+  - `backend/Workers/ProgressWorker.cs`: hosted batch worker that persists heartbeat events.
+  - `backend/backend.http`: manual requests covering every backend endpoint.
   - `backend/backend.csproj`: .NET 8 web project and EF Core/Redis dependencies.
   - `frontend/src/app/app.ts`: standalone Angular component, playback, lease, heartbeat, and telemetry behavior.
   - `frontend/src/app/app.html`: dashboard controls and telemetry UI.
@@ -25,8 +30,75 @@ This repository is a local OTT streaming sandbox for exploring adaptive HLS play
   - `docker-compose.yml`: local service orchestration and volumes.
   - `load-test.js`: k6 spike/load scenario.
 
+## Visual Data Flow
+
+For easier inspection, use the [browser-ready viewer](./architecture-data-flow.html) or open the [full SVG diagram](./architecture-data-flow.svg) directly. The Mermaid source below remains editable in Markdown.
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>Angular + HTML video + HLS.js"]
+    Nginx["Frontend container<br/>Nginx"]
+    API["API container<br/>ASP.NET Core"]
+    CDN["External HLS CDN<br/>Manifest + media segments"]
+    Redis["Redis<br/>Playback cache<br/>Stream leases<br/>Latest progress"]
+    Channel["In-memory channel<br/>Heartbeat queue"]
+    Status["BatchStatus<br/>Pending + last flush"]
+    Worker["ProgressWorker<br/>Batch up to 50 events<br/>or 5 seconds"]
+    SQLite[("SQLite<br/>Durable progress")]
+
+    Browser -->|"1. GET /api/playback/{id}<br/>X-User-Id + X-Stream-Id"| Nginx
+    Nginx -->|"2. Proxy API request"| API
+    API <-->|"3. Check/create lease<br/>Read/write playback cache"| Redis
+    API -->|"4. Manifest URL"| Nginx
+    Nginx -->|"5. Playback response"| Browser
+    Browser <-->|"6. HLS manifest + segments<br/>Video bypasses the API"| CDN
+
+    Browser -->|"7. POST heartbeat every 10s<br/>while playing"| Nginx
+    Nginx -->|"8. Proxy heartbeat"| API
+    API <-->|"9. Renew lease<br/>Store latest progress"| Redis
+    API -->|"10. Enqueue heartbeat<br/>Return 202 Accepted"| Channel
+    API -->|"Track pending event"| Status
+    Channel -->|"11. Read and group events"| Worker
+    Worker -->|"12. Save latest user/video position"| SQLite
+    Worker -->|"Update pending count<br/>and flush time"| Status
+
+    Browser -->|"13. GET progress every 2s"| Nginx
+    Nginx --> API
+    API -.->|"Read fast state"| Redis
+    API -.->|"Read durable progress"| SQLite
+    API -.->|"Read queue and flush status"| Status
+    API -->|"Redis + database + flush status"| Browser
+
+    classDef client fill:#183153,stroke:#6ee7d2,color:#fff
+    classDef edge fill:#21334b,stroke:#7aa2c8,color:#fff
+    classDef service fill:#27324a,stroke:#a78bfa,color:#fff
+    classDef fast fill:#512b1e,stroke:#fb923c,color:#fff
+    classDef durable fill:#263b2d,stroke:#4ade80,color:#fff
+    classDef transient fill:#3b2f1e,stroke:#facc15,color:#fff
+
+    class Browser client
+    class CDN edge
+    class Nginx,API service
+    class Redis fast
+    class Channel,Status,Worker transient
+    class SQLite durable
+```
+
+### How to Read the Map
+
+1. **Playback control path:** the browser asks the local API for a preset's manifest URL. Redis atomically handles the active-stream limit and caches playback metadata.
+2. **Media path:** HLS.js downloads the actual HLS manifest and video segments directly from the external CDN. Media bytes do not travel through Redis or the API.
+3. **Heartbeat path:** every 10 seconds of active playback, Angular sends the current video position to the API.
+4. **Fast state:** Redis receives and serves the newest progress immediately, and the stream lease is renewed.
+5. **Eventual persistence:** the API queues the heartbeat, returns `202 Accepted`, and `ProgressWorker` batches the event into SQLite.
+6. **Read path:** the progress endpoint reads Redis and SQLite together, allowing the dashboard to expose both views and any pending queue work.
+
+> Redis is the fast state store. SQLite is the durable state store. The in-memory channel and pending counters are process-local, so queued events are lost if the API process stops before a flush. This makes Redis and SQLite intentionally different for a short period after each heartbeat.
+
 ## Backend Behavior
 
+- Controllers own HTTP concerns such as routes, headers, validation, and status codes.
+- Services own Redis, caching, queue, and database coordination; controllers do not access stores directly.
 - Preset playback records are keyed by `bunny`, `bipbop`, and `tears`.
 - Playback requests require `X-User-Id` and optionally `X-Stream-Id`.
 - A Redis Lua script atomically prunes expired streams, enforces the two-live-stream limit per user, and renews 30-second leases.

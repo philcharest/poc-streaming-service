@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1050" viewBox="0 0 1800 1050" role="img" aria-labelledby="title description">
+  <title id="title">Streaming sandbox architecture and data flow</title>
+  <desc id="description">Playback requests flow from the browser through Nginx and ASP.NET Core to Redis, while HLS media flows directly from an external CDN to HLS.js. Heartbeats update Redis and enter an in-memory channel, then ProgressWorker persists batches to SQLite.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#9fb0c6"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#4ade80"/>
+    </marker>
+    <marker id="arrowOrange" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#fb923c"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#c4b5fd"/>
+    </marker>
+    <style>
+      .bg { fill: #0c1421; }
+      .panel { fill: #111b2b; stroke: #293a50; stroke-width: 2; rx: 18; }
+      .node { stroke-width: 3; rx: 16; }
+      .client { fill: #183153; stroke: #6ee7d2; }
+      .service { fill: #27324a; stroke: #a78bfa; }
+      .edge { fill: #21334b; stroke: #7aa2c8; }
+      .fast { fill: #512b1e; stroke: #fb923c; }
+      .durable { fill: #263b2d; stroke: #4ade80; }
+      .transient { fill: #3b2f1e; stroke: #facc15; }
+      .title { fill: #e8eef7; font: 700 34px system-ui, sans-serif; }
+      .subtitle { fill: #9fb0c6; font: 18px system-ui, sans-serif; }
+      .lane { fill: #6ee7d2; font: 700 16px system-ui, sans-serif; letter-spacing: 2px; }
+      .nodeTitle { fill: #ffffff; font: 700 21px system-ui, sans-serif; }
+      .nodeText { fill: #d7e2f0; font: 16px system-ui, sans-serif; }
+      .edgeText { fill: #d7e2f0; font: 15px system-ui, sans-serif; paint-order: stroke; stroke: #0c1421; stroke-width: 7; stroke-linejoin: round; }
+      .step { fill: #0c1421; stroke: #6ee7d2; stroke-width: 2; }
+      .stepText { fill: #6ee7d2; font: 700 14px system-ui, sans-serif; text-anchor: middle; }
+      .line { fill: none; stroke: #9fb0c6; stroke-width: 3; marker-end: url(#arrow); }
+      .lineGreen { fill: none; stroke: #4ade80; stroke-width: 3; marker-end: url(#arrowGreen); }
+      .lineOrange { fill: none; stroke: #fb923c; stroke-width: 3; marker-end: url(#arrowOrange); }
+      .linePurple { fill: none; stroke: #c4b5fd; stroke-width: 3; marker-end: url(#arrowPurple); }
+      .dashed { stroke-dasharray: 10 8; }
+      .legendText { fill: #bdcce0; font: 15px system-ui, sans-serif; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1800" height="1050"/>
+  <text class="title" x="60" y="60">Streaming Sandbox — Architecture &amp; Data Flow</text>
+  <text class="subtitle" x="60" y="94">Control requests stay local; HLS media travels directly from the CDN to the browser.</text>
+
+  <rect class="panel" x="40" y="125" width="1720" height="350"/>
+  <rect class="panel" x="40" y="500" width="1720" height="390"/>
+
+  <text class="lane" x="65" y="162">PLAYBACK CONTROL + MEDIA</text>
+  <text class="lane" x="65" y="538">PROGRESS TELEMETRY + PERSISTENCE</text>
+
+  <!-- Playback nodes -->
+  <rect class="node client" x="75" y="225" width="250" height="145"/>
+  <text class="nodeTitle" x="95" y="260">Browser</text>
+  <text class="nodeText" x="95" y="290">Angular dashboard</text>
+  <text class="nodeText" x="95" y="315">HTML video + HLS.js</text>
+  <text class="nodeText" x="95" y="340">Tab stream identity</text>
+
+  <rect class="node service" x="420" y="225" width="220" height="145"/>
+  <text class="nodeTitle" x="440" y="260">Nginx</text>
+  <text class="nodeText" x="440" y="290">Serves Angular</text>
+  <text class="nodeText" x="440" y="315">Proxies /api/*</text>
+  <text class="nodeText" x="440" y="340">Same-origin gateway</text>
+
+  <rect class="node service" x="735" y="205" width="250" height="185"/>
+  <text class="nodeTitle" x="755" y="240">ASP.NET Core API</text>
+  <text class="nodeText" x="755" y="270">Playback endpoint</text>
+  <text class="nodeText" x="755" y="295">Lease validation</text>
+  <text class="nodeText" x="755" y="320">Heartbeat endpoint</text>
+  <text class="nodeText" x="755" y="345">Progress + health APIs</text>
+
+  <rect class="node fast" x="1095" y="205" width="260" height="185"/>
+  <text class="nodeTitle" x="1115" y="240">Redis</text>
+  <text class="nodeText" x="1115" y="270">Playback metadata cache</text>
+  <text class="nodeText" x="1115" y="295">30-second stream leases</text>
+  <text class="nodeText" x="1115" y="320">Two-stream user limit</text>
+  <text class="nodeText" x="1115" y="345">Latest progress</text>
+
+  <rect class="node edge" x="1460" y="225" width="250" height="145"/>
+  <text class="nodeTitle" x="1480" y="260">External HLS CDN</text>
+  <text class="nodeText" x="1480" y="290">.m3u8 manifests</text>
+  <text class="nodeText" x="1480" y="315">Video/audio segments</text>
+  <text class="nodeText" x="1480" y="340">Adaptive qualities</text>
+
+  <!-- Playback arrows -->
+  <path class="line" d="M325 270 H420"/>
+  <text class="edgeText" x="342" y="252">GET playback</text>
+  <path class="line" d="M640 270 H735"/>
+  <text class="edgeText" x="650" y="252">proxy</text>
+  <path class="lineOrange" d="M985 270 H1095"/>
+  <text class="edgeText" x="995" y="252">lease + cache</text>
+  <path class="line" d="M735 335 H640"/>
+  <text class="edgeText" x="647" y="325">manifest URL</text>
+  <path class="line" d="M420 335 H325"/>
+
+  <path class="linePurple" d="M200 370 V420 H1585 V370"/>
+  <text class="edgeText" x="710" y="410">HLS.js downloads manifest and media segments directly; video bypasses the API</text>
+
+  <!-- Telemetry nodes -->
+  <rect class="node client" x="75" y="610" width="250" height="145"/>
+  <text class="nodeTitle" x="95" y="645">Active playback</text>
+  <text class="nodeText" x="95" y="675">Reads video.currentTime</text>
+  <text class="nodeText" x="95" y="700">Heartbeat every 10s</text>
+  <text class="nodeText" x="95" y="725">Progress poll every 2s</text>
+
+  <rect class="node service" x="440" y="590" width="250" height="185"/>
+  <text class="nodeTitle" x="460" y="625">Heartbeat API</text>
+  <text class="nodeText" x="460" y="655">Validate IDs + position</text>
+  <text class="nodeText" x="460" y="680">Renew lease</text>
+  <text class="nodeText" x="460" y="705">Update Redis</text>
+  <text class="nodeText" x="460" y="730">Queue + return 202</text>
+
+  <rect class="node fast" x="775" y="555" width="250" height="155"/>
+  <text class="nodeTitle" x="795" y="590">Redis latest state</text>
+  <text class="nodeText" x="795" y="620">Newest heartbeat</text>
+  <text class="nodeText" x="795" y="645">Newest position wins</text>
+  <text class="nodeText" x="795" y="670">Immediate read path</text>
+
+  <rect class="node transient" x="775" y="750" width="250" height="105"/>
+  <text class="nodeTitle" x="795" y="785">Heartbeat channel</text>
+  <text class="nodeText" x="795" y="815">Unbounded, process-local</text>
+
+  <rect class="node transient" x="1110" y="720" width="240" height="140"/>
+  <text class="nodeTitle" x="1130" y="755">ProgressWorker</text>
+  <text class="nodeText" x="1130" y="785">Batch up to 50 events</text>
+  <text class="nodeText" x="1130" y="810">Flush after 5 seconds</text>
+  <text class="nodeText" x="1130" y="835">Group latest by user/video</text>
+
+  <rect class="node transient" x="1110" y="555" width="240" height="125"/>
+  <text class="nodeTitle" x="1130" y="590">BatchStatus</text>
+  <text class="nodeText" x="1130" y="620">Pending event count</text>
+  <text class="nodeText" x="1130" y="645">Last successful flush</text>
+
+  <ellipse class="node durable" cx="1570" cy="755" rx="130" ry="95"/>
+  <text class="nodeTitle" x="1570" y="740" text-anchor="middle">SQLite</text>
+  <text class="nodeText" x="1570" y="770" text-anchor="middle">Durable progress</text>
+  <text class="nodeText" x="1570" y="795" text-anchor="middle">(UserId, VideoId)</text>
+
+  <!-- Telemetry arrows -->
+  <path class="line" d="M325 665 H440"/>
+  <text class="edgeText" x="340" y="645">POST heartbeat</text>
+  <path class="lineOrange" d="M690 635 H775"/>
+  <text class="edgeText" x="695" y="615">atomic update</text>
+  <path class="lineOrange" d="M690 730 H735 V802 H775"/>
+  <text class="edgeText" x="695" y="748">enqueue + 202</text>
+  <path class="lineOrange" d="M690 615 H730 V565 H1110"/>
+  <text class="edgeText" x="790" y="550">pending++</text>
+  <path class="line" d="M1025 802 H1110"/>
+  <path class="lineGreen" d="M1350 790 H1440"/>
+  <text class="edgeText" x="1355" y="770">save latest</text>
+  <path class="line" d="M1350 742 H1380 V615 H1350"/>
+  <text class="edgeText" x="1370" y="685">pending-- / flush time</text>
+
+  <!-- Progress read path -->
+  <path class="line dashed" d="M200 755 V925 H1570 V850"/>
+  <path class="line dashed" d="M200 755 V890 H900 V710"/>
+  <text class="edgeText" x="610" y="910">GET /api/telemetry/progress/{userId}: combine Redis + SQLite + BatchStatus</text>
+
+  <!-- Step markers -->
+  <g>
+    <circle class="step" cx="360" cy="292" r="15"/><text class="stepText" x="360" y="297">1</text>
+    <circle class="step" cx="675" cy="292" r="15"/><text class="stepText" x="675" y="297">2</text>
+    <circle class="step" cx="1040" cy="292" r="15"/><text class="stepText" x="1040" y="297">3</text>
+    <circle class="step" cx="895" cy="447" r="15"/><text class="stepText" x="895" y="452">4</text>
+    <circle class="step" cx="365" cy="685" r="15"/><text class="stepText" x="365" y="690">5</text>
+    <circle class="step" cx="735" cy="655" r="15"/><text class="stepText" x="735" y="660">6</text>
+    <circle class="step" cx="745" cy="800" r="15"/><text class="stepText" x="745" y="805">7</text>
+    <circle class="step" cx="1065" cy="825" r="15"/><text class="stepText" x="1065" y="830">8</text>
+    <circle class="step" cx="1395" cy="815" r="15"/><text class="stepText" x="1395" y="820">9</text>
+  </g>
+
+  <!-- Legend -->
+  <rect x="40" y="930" width="1720" height="80" rx="14" fill="#111b2b" stroke="#293a50"/>
+  <text class="lane" x="65" y="965">LEGEND</text>
+  <rect x="180" y="948" width="22" height="22" class="fast"/><text class="legendText" x="215" y="965">Fast state (Redis)</text>
+  <rect x="390" y="948" width="22" height="22" class="transient"/><text class="legendText" x="425" y="965">Process-local queue/status</text>
+  <rect x="675" y="948" width="22" height="22" class="durable"/><text class="legendText" x="710" y="965">Durable state (SQLite)</text>
+  <rect x="940" y="948" width="22" height="22" class="service"/><text class="legendText" x="975" y="965">Local application service</text>
+  <line x1="1230" y1="960" x2="1290" y2="960" class="line dashed"/><text class="legendText" x="1305" y="965">Read/state observation path</text>
+  <text class="legendText" x="180" y="995">Eventual consistency: Redis updates immediately; SQLite catches up after the batch flush. Queued events are lost if the API process stops before flushing.</text>
+</svg>
