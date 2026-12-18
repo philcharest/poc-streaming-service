@@ -20,7 +20,7 @@ Select a user and a preset, or enter a public HLS manifest URL and click **Play 
 * `POST /api/telemetry/heartbeat` accepts JSON such as `{"userId":"user-1","videoId":"bunny","positionSeconds":12.5}`. Include `X-User-Id` and `X-Stream-Id` to renew the lease. Redis is updated immediately; an in-memory channel queues the event for SQLite.
 * `GET /api/telemetry/progress/user-1` shows the Redis and SQLite states, pending event count and last successful flush time. A batch flushes after 50 events or 5 seconds from the first event; failures are retried.
 
-The queue and flush statistics are process-local and queued events are lost if the API stops. Stream limiting is a Redis-backed demo, not a substitute for authenticated session management. The API deliberately allows cross-origin requests for local exploration.
+The queue and flush statistics are process-local and queued events are lost if the API stops. Stream limiting is a Redis-backed demo, not a substitute for authenticated session management. The API deliberately allows cross-origin requests and listens on all interfaces so Dockerized k6 can reach it. Run the stack only on a trusted host/network; do not expose it to the internet.
 
 ## Spike test
 
